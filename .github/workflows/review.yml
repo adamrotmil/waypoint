@@ -1,0 +1,35 @@
+# Stands in for "required approving review", which a one-person repo can't use: you can't
+# approve your own pull request. The reviewer adds the `approved` label instead, and any new
+# commit removes it, like GitHub's "dismiss stale approvals" setting.
+
+name: Review
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  approval:
+    name: approval
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clear approval after new commits
+        if: github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'approved')
+        run: gh pr edit "$PR_URL" --remove-label approved
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+
+      - name: Require the approved label
+        env:
+          APPROVED: ${{ github.event.action != 'synchronize' && contains(github.event.pull_request.labels.*.name, 'approved') }}
+        run: |
+          if [ "$APPROVED" = "true" ]; then
+            echo "Approved."
+          else
+            echo "::error::Waiting for review. A reviewer adds the 'approved' label when this is ready to merge."
+            exit 1
+          fi
