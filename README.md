@@ -50,3 +50,4 @@ src/
 ## How we work
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md): how to pick up a ticket, branch, open a pull request, get it reviewed and land it.
+
